@@ -18,7 +18,7 @@ const TOOL_PAGES = [
   "/tools/aj-pixel-enhancer/",
   "/tools/Aj%20Pixel%20Cut/website/",
   "/tools/image-resizer",
-  "/tools/image-converter",
+  "/tools/image-converter/",
   "/tools/aj-colour-converter",
   "/tools/aj-print-layout-pro/"
 ];
