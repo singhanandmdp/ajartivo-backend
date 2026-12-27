@@ -6,18 +6,17 @@ const { getSupabaseAdminClient } = require("../supabaseClient");
 const BASE_URL = "https://www.ajartivo.in";
 const STATIC_PAGES = [
   { path: "/", priority: "1.0" },
-  { path: "/pages/search", priority: "0.8" },
-  { path: "/about", priority: "0.7" },
-  { path: "/contact", priority: "0.7" },
+  { path: "/about/", priority: "0.7" },
+  { path: "/pages/contact", priority: "0.7" },
   { path: "/privacy", priority: "0.4" },
   { path: "/terms", priority: "0.4" },
   { path: "/refund", priority: "0.4" },
-  { path: "/license", priority: "0.4" },
+  { path: "/pages/license", priority: "0.4" },
   { path: "/premium", priority: "0.6" }
 ];
 const TOOL_PAGES = [
   "/tools/aj-pixel-enhancer",
-  "/tools/aj-pixel-cut",
+  "/tools/Aj%20Pixel%20Cut/website/",
   "/tools/image-resizer",
   "/tools/image-converter",
   "/tools/aj-colour-converter",
@@ -59,11 +58,12 @@ async function buildSitemapPayload() {
 
   const designs = Array.isArray(data) ? data : [];
   const seenDesignSlugs = new Set();
+  const excludedSitemapSlugs = new Set(["test-2", "test-payment"]);
   const designEntries = [];
 
   designs.forEach(function (design) {
     const slug = normalizeSlug(design && design.slug, design && design.title);
-    if (!slug || seenDesignSlugs.has(slug)) {
+    if (!slug || seenDesignSlugs.has(slug) || excludedSitemapSlugs.has(slug)) {
       return;
     }
 
@@ -73,39 +73,15 @@ async function buildSitemapPayload() {
       title: cleanText(design && design.title) || "AJartivo Design",
       description: cleanText(design && design.description),
       image_url: cleanText(design && design.image_url),
-      category: cleanText(design && design.category).toUpperCase(),
-      // No updated_at exists in the live schema; omit lastmod rather than
-      // incorrectly treating the creation date as the page modification date.
+      category: cleanText(design && design.category).toUpperCase()
     });
   });
-
-  const categoryEntries = buildCategoryEntries(designEntries);
 
   return {
     staticPages: STATIC_PAGES,
     toolPages: TOOL_PAGES,
-    categoryEntries: categoryEntries,
     designEntries: designEntries
   };
-}
-
-function buildCategoryEntries(designEntries) {
-  const categories = new Set();
-
-  designEntries.forEach(function (design) {
-    const category = cleanText(design.category).toUpperCase();
-    if (category) {
-      categories.add(category);
-    }
-  });
-
-  return Array.from(categories).map(function (category) {
-    return {
-      path: `/pages/search?category=${encodeURIComponent(category)}`,
-      priority: "0.8",
-      changefreq: "weekly"
-    };
-  });
 }
 
 function renderUrlSetXml(payload) {
@@ -124,7 +100,6 @@ function renderUrlSetXml(payload) {
         changefreq: "weekly"
       };
     }))
-    .concat(payload.categoryEntries)
     .concat(payload.designEntries.map(function (design) {
       return {
         path: `/product/${encodeURIComponent(design.slug)}`,
