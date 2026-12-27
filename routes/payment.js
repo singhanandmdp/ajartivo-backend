@@ -255,6 +255,11 @@ router.post("/verify-payment", requirePaymentConfigured, requireAuthenticatedUse
         throw createHttpError(400, "Order amount mismatch.");
     }
 
+    if (Number(razorpayPayment.amount || 0) !== design.amount_in_paise ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Payment amount or currency mismatch.");
+    }
+
     if (cleanText(razorpayOrder.notes && razorpayOrder.notes.design_id) !== String(design.id)) {
         throw createHttpError(400, "Design mismatch detected.");
     }
@@ -343,6 +348,12 @@ router.post("/verify-premium-payment", requirePaymentConfigured, requireAuthenti
     const expectedAmount = Math.round(selectedPlan.amountInRupees * 100);
     if (Number(razorpayOrder.amount || 0) !== expectedAmount) {
         throw createHttpError(400, "Premium order amount mismatch.");
+    }
+
+    if (Number(razorpayOrder.amount || 0) !== expectedAmount ||
+        Number(razorpayPayment.amount || 0) !== expectedAmount ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Premium payment amount or currency mismatch.");
     }
 
     const finalizedPayment = await capturePaymentIfNeeded(razorpay, razorpayPayment, expectedAmount);
@@ -441,8 +452,7 @@ async function capturePaymentIfNeeded(razorpay, payment, amountInPaise) {
 }
 
 function isSuccessfulPayment(payment) {
-    const status = cleanText(payment && payment.status).toLowerCase();
-    return status === "captured" || status === "authorized";
+    return cleanText(payment && payment.status).toLowerCase() === "captured";
 }
 
 function safeCompare(expected, actual) {
