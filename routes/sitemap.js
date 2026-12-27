@@ -90,27 +90,18 @@ async function buildSitemapPayload() {
 }
 
 function buildCategoryEntries(designEntries) {
-  const categories = new Map();
+  const categories = new Set();
 
   designEntries.forEach(function (design) {
     const category = cleanText(design.category).toUpperCase();
-    if (!category) {
-      return;
-    }
-
-    const existing = categories.get(category);
-    if (!existing || existing.lastmod < design.lastmod) {
-      categories.set(category, {
-        category: category,
-        lastmod: design.lastmod
-      });
+    if (category) {
+      categories.add(category);
     }
   });
 
-  return Array.from(categories.values()).map(function (item) {
+  return Array.from(categories).map(function (category) {
     return {
-      path: `/pages/search?category=${encodeURIComponent(item.category)}`,
-      lastmod: item.lastmod,
+      path: `/pages/search?category=${encodeURIComponent(category)}`,
       priority: "0.8",
       changefreq: "weekly"
     };
@@ -129,7 +120,6 @@ function renderUrlSetXml(payload) {
     .concat(payload.toolPages.map(function (path) {
       return {
         path: path,
-        lastmod: new Date().toISOString(),
         priority: "0.7",
         changefreq: "weekly"
       };
@@ -179,11 +169,6 @@ function slugify(value) {
 
 function cleanText(value) {
   return String(value || "").trim();
-}
-
-function toIsoString(value) {
-  const date = new Date(value || Date.now());
-  return Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString();
 }
 
 function escapeXml(value) {
