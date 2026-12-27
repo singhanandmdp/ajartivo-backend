@@ -4,6 +4,7 @@ const { cleanText, config, isHttpUrl } = require("../config");
 const { requireR2Configured, requireSupabaseConfigured } = require("../middleware/requireConfig");
 const { requireAdminUser, requireAuthenticatedUser } = require("../middleware/requireAuth");
 const { listLatestDesigns, saveDesignRecord } = require("../services/adminDesignService");
+const { validateRemoteDownloadUrl } = require("../services/designService");
 const { inferCategory, isAllowedUploadExtension, uploadBufferToR2 } = require("../services/r2Service");
 const {
     activatePremiumMembership,
@@ -223,6 +224,7 @@ router.post(
         if (!fileUrl || !isHttpUrl(fileUrl)) {
             throw createHttpError(400, "A valid uploaded file URL or manual link is required.");
         }
+        validateRemoteDownloadUrl(fileUrl);
 
         if (!imageUrl || !isHttpUrl(imageUrl)) {
             throw createHttpError(400, "A valid preview image URL is required.");
