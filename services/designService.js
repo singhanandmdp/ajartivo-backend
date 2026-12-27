@@ -372,6 +372,7 @@ function extractGoogleDriveFileId(value) {
 module.exports = {
     buildDownloadFileName,
     getDesignById,
+    validateRemoteDownloadUrl,
     incrementDesignDownloads,
     incrementDesignViews,
     isPaidDesign,
