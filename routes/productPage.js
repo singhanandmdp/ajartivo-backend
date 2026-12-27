@@ -170,7 +170,7 @@ function replaceTitle(html, title) {
 function replaceMeta(html, attribute, key, value) {
     const safeKey = escapeHtml(key);
     const replacement = '<meta ' + attribute + '="' + safeKey + '" content="' + escapeHtml(value) + '">';
-    const pattern = new RegExp("<meta\\b(?=[^>]*\\b" + attribute + "=[\\"']" + key + "[\\"'])[^>]*>", "i");
+    const pattern = new RegExp("<meta\\b(?=[^>]*\\b" + attribute + "=\"" + key + "\")[^>]*>", "i");
     if (pattern.test(html)) return html.replace(pattern, replacement);
     return html.replace("</head>", replacement + "\n</head>");
 }
@@ -200,7 +200,7 @@ function replaceImage(html, id, src, alt) {
 
 function setAttribute(tag, name, value) {
     const replacement = name + '="' + escapeHtml(value) + '"';
-    const pattern = new RegExp("\\b" + name + "=[\\"'][^\\"']*[\\"']", "i");
+    const pattern = new RegExp("\\b" + name + "=\"[^\"]*\"", "i");
     if (pattern.test(tag)) return tag.replace(pattern, replacement);
     return tag.replace(/>$/, " " + replacement + ">");
 }
