@@ -4,7 +4,7 @@ const express = require("express");
 const Razorpay = require("razorpay");
 
 const { cleanText, config } = require("../config");
-const { requireAuthenticatedUser } = require("../middleware/requireAuth");
+const { requireAdminUser, requireAuthenticatedUser } = require("../middleware/requireAuth");
 const {
     requirePaymentConfigured,
     requireRazorpayConfigured
@@ -33,7 +33,7 @@ router.get("/plans", asyncHandler(async function (_req, res) {
     });
 }));
 
-router.post("/test/create-order", requireRazorpayConfigured, asyncHandler(async function (req, res) {
+router.post("/test/create-order", requireRazorpayConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const description = cleanText(req.body && req.body.description) || "AJartivo Razorpay Test Payment";
     const customerName = cleanText(req.body && req.body.customer_name);
     const customerEmail = cleanText(req.body && req.body.customer_email).toLowerCase();
@@ -73,7 +73,7 @@ router.post("/test/create-order", requireRazorpayConfigured, asyncHandler(async 
     });
 }));
 
-router.post("/test/verify-payment", requireRazorpayConfigured, asyncHandler(async function (req, res) {
+router.post("/test/verify-payment", requireRazorpayConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const orderId = cleanText(req.body && req.body.razorpay_order_id);
     const paymentId = cleanText(req.body && req.body.razorpay_payment_id);
     const signature = cleanText(req.body && req.body.razorpay_signature);
@@ -96,6 +96,12 @@ router.post("/test/verify-payment", requireRazorpayConfigured, asyncHandler(asyn
 
     if (cleanText(razorpayPayment.order_id) !== orderId) {
         throw createHttpError(400, "Payment order mismatch.");
+    }
+
+    if (Number(razorpayPayment.amount || 0) !== Number(razorpayOrder.amount || 0) ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR" ||
+        cleanText(razorpayOrder.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Test payment amount or currency mismatch.");
     }
 
     const finalizedPayment = await capturePaymentIfNeeded(razorpay, razorpayPayment, Number(razorpayOrder.amount || 0));
@@ -255,6 +261,11 @@ router.post("/verify-payment", requirePaymentConfigured, requireAuthenticatedUse
         throw createHttpError(400, "Order amount mismatch.");
     }
 
+    if (Number(razorpayPayment.amount || 0) !== design.amount_in_paise ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Payment amount or currency mismatch.");
+    }
+
     if (cleanText(razorpayOrder.notes && razorpayOrder.notes.design_id) !== String(design.id)) {
         throw createHttpError(400, "Design mismatch detected.");
     }
@@ -343,6 +354,12 @@ router.post("/verify-premium-payment", requirePaymentConfigured, requireAuthenti
     const expectedAmount = Math.round(selectedPlan.amountInRupees * 100);
     if (Number(razorpayOrder.amount || 0) !== expectedAmount) {
         throw createHttpError(400, "Premium order amount mismatch.");
+    }
+
+    if (Number(razorpayOrder.amount || 0) !== expectedAmount ||
+        Number(razorpayPayment.amount || 0) !== expectedAmount ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Premium payment amount or currency mismatch.");
     }
 
     const finalizedPayment = await capturePaymentIfNeeded(razorpay, razorpayPayment, expectedAmount);
@@ -441,8 +458,7 @@ async function capturePaymentIfNeeded(razorpay, payment, amountInPaise) {
 }
 
 function isSuccessfulPayment(payment) {
-    const status = cleanText(payment && payment.status).toLowerCase();
-    return status === "captured" || status === "authorized";
+    return cleanText(payment && payment.status).toLowerCase() === "captured";
 }
 
 function safeCompare(expected, actual) {

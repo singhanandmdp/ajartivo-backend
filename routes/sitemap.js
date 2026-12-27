@@ -6,22 +6,21 @@ const { getSupabaseAdminClient } = require("../supabaseClient");
 const BASE_URL = "https://www.ajartivo.in";
 const STATIC_PAGES = [
   { path: "/", priority: "1.0" },
-  { path: "/pages/search", priority: "0.8" },
-  { path: "/about", priority: "0.7" },
-  { path: "/contact", priority: "0.7" },
+  { path: "/about/", priority: "0.7" },
+  { path: "/pages/contact", priority: "0.7" },
   { path: "/privacy", priority: "0.4" },
   { path: "/terms", priority: "0.4" },
   { path: "/refund", priority: "0.4" },
-  { path: "/license", priority: "0.4" },
+  { path: "/pages/license", priority: "0.4" },
   { path: "/premium", priority: "0.6" }
 ];
 const TOOL_PAGES = [
-  "/tools/aj-pixel-enhancer",
-  "/tools/aj-pixel-cut",
+  "/tools/aj-pixel-enhancer/",
+  "/tools/Aj%20Pixel%20Cut/website/",
   "/tools/image-resizer",
-  "/tools/image-converter",
+  "/tools/image-converter/",
   "/tools/aj-colour-converter",
-  "/tools/aj-print-layout-pro"
+  "/tools/aj-print-layout-pro/"
 ];
 
 router.get("/sitemap.xml", async function (_req, res) {
@@ -50,7 +49,7 @@ async function buildSitemapPayload() {
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase
     .from("designs")
-    .select("id, slug, title, description, image_url, category, updated_at, created_at")
+    .select("id, slug, title, description, image_url, category, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -59,11 +58,12 @@ async function buildSitemapPayload() {
 
   const designs = Array.isArray(data) ? data : [];
   const seenDesignSlugs = new Set();
+  const excludedSitemapSlugs = new Set(["test-2", "test-payment"]);
   const designEntries = [];
 
   designs.forEach(function (design) {
     const slug = normalizeSlug(design && design.slug, design && design.title);
-    if (!slug || seenDesignSlugs.has(slug)) {
+    if (!slug || seenDesignSlugs.has(slug) || excludedSitemapSlugs.has(slug)) {
       return;
     }
 
@@ -73,47 +73,15 @@ async function buildSitemapPayload() {
       title: cleanText(design && design.title) || "AJartivo Design",
       description: cleanText(design && design.description),
       image_url: cleanText(design && design.image_url),
-      category: cleanText(design && design.category).toUpperCase(),
-      lastmod: toIsoString(design && (design.updated_at || design.created_at))
+      category: cleanText(design && design.category).toUpperCase()
     });
   });
-
-  const categoryEntries = buildCategoryEntries(designEntries);
 
   return {
     staticPages: STATIC_PAGES,
     toolPages: TOOL_PAGES,
-    categoryEntries: categoryEntries,
     designEntries: designEntries
   };
-}
-
-function buildCategoryEntries(designEntries) {
-  const categories = new Map();
-
-  designEntries.forEach(function (design) {
-    const category = cleanText(design.category).toUpperCase();
-    if (!category) {
-      return;
-    }
-
-    const existing = categories.get(category);
-    if (!existing || existing.lastmod < design.lastmod) {
-      categories.set(category, {
-        category: category,
-        lastmod: design.lastmod
-      });
-    }
-  });
-
-  return Array.from(categories.values()).map(function (item) {
-    return {
-      path: `/pages/search?category=${encodeURIComponent(item.category)}`,
-      lastmod: item.lastmod,
-      priority: "0.8",
-      changefreq: "weekly"
-    };
-  });
 }
 
 function renderUrlSetXml(payload) {
@@ -121,7 +89,6 @@ function renderUrlSetXml(payload) {
     .concat(payload.staticPages.map(function (item) {
       return {
         path: item.path,
-        lastmod: new Date().toISOString(),
         priority: item.priority || "0.6",
         changefreq: "weekly"
       };
@@ -129,23 +96,20 @@ function renderUrlSetXml(payload) {
     .concat(payload.toolPages.map(function (path) {
       return {
         path: path,
-        lastmod: new Date().toISOString(),
         priority: "0.7",
         changefreq: "weekly"
       };
     }))
-    .concat(payload.categoryEntries)
     .concat(payload.designEntries.map(function (design) {
       return {
         path: `/product/${encodeURIComponent(design.slug)}`,
-        lastmod: design.lastmod,
         priority: "0.9",
         changefreq: "weekly"
       };
     }));
 
   const urls = entries.map(function (item) {
-    return `  <url>\n    <loc>${escapeXml(`${BASE_URL}${item.path}`)}</loc>\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>\n    <changefreq>${escapeXml(item.changefreq || "weekly")}</changefreq>\n    <priority>${escapeXml(item.priority || "0.5")}</priority>\n  </url>`;
+    return `  <url>\n    <loc>${escapeXml(`${BASE_URL}${item.path}`)}</loc>\n    <changefreq>${escapeXml(item.changefreq || "weekly")}</changefreq>\n    <priority>${escapeXml(item.priority || "0.5")}</priority>\n  </url>`;
   }).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
@@ -159,7 +123,7 @@ function renderImageUrlSetXml(payload) {
       return "";
     }
 
-    return `  <url>\n    <loc>${escapeXml(pageUrl)}</loc>\n    <lastmod>${escapeXml(design.lastmod)}</lastmod>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(design.title)}</image:title>\n      <image:caption>${escapeXml(design.description || design.title)}</image:caption>\n    </image:image>\n  </url>`;
+    return `  <url>\n    <loc>${escapeXml(pageUrl)}</loc>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(design.title)}</image:title>\n      <image:caption>${escapeXml(design.description || design.title)}</image:caption>\n    </image:image>\n  </url>`;
   }).filter(Boolean).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${imageEntries}\n</urlset>`;
@@ -180,11 +144,6 @@ function slugify(value) {
 
 function cleanText(value) {
   return String(value || "").trim();
-}
-
-function toIsoString(value) {
-  const date = new Date(value || Date.now());
-  return Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString();
 }
 
 function escapeXml(value) {

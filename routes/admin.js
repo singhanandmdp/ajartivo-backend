@@ -4,6 +4,7 @@ const { cleanText, config, isHttpUrl } = require("../config");
 const { requireR2Configured, requireSupabaseConfigured } = require("../middleware/requireConfig");
 const { requireAdminUser, requireAuthenticatedUser } = require("../middleware/requireAuth");
 const { listLatestDesigns, saveDesignRecord } = require("../services/adminDesignService");
+const { validateRemoteDownloadUrl } = require("../services/designService");
 const { inferCategory, isAllowedUploadExtension, uploadBufferToR2 } = require("../services/r2Service");
 const {
     activatePremiumMembership,
@@ -27,7 +28,7 @@ const rawUploadParser = express.raw({
     limit: config.uploads.maxFileSizeBytes
 });
 
-router.get("/designs", requireSupabaseConfigured, asyncHandler(async function (req, res) {
+router.get("/designs", requireSupabaseConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const items = await listLatestDesigns(req.query && req.query.limit);
 
     res.json({
@@ -63,7 +64,7 @@ router.get("/admin/overview", requireSupabaseConfigured, requireAuthenticatedUse
     });
 }));
 
-router.get("/admin/users", requireSupabaseConfigured, asyncHandler(async function (req, res) {
+router.get("/admin/users", requireSupabaseConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const users = await listUsersForAdmin(req.query && req.query.limit);
 
     res.json({
@@ -223,6 +224,7 @@ router.post(
         if (!fileUrl || !isHttpUrl(fileUrl)) {
             throw createHttpError(400, "A valid uploaded file URL or manual link is required.");
         }
+        validateRemoteDownloadUrl(fileUrl);
 
         if (!imageUrl || !isHttpUrl(imageUrl)) {
             throw createHttpError(400, "A valid preview image URL is required.");

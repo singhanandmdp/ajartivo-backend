@@ -12,6 +12,7 @@ const printLayoutRoutes = require("./routes/printLayout");
 const platformRoutes = require("./routes/platform");
 const { errorHandler, notFoundHandler } = require("./utils/http");
 const sitemapRoutes = require("./routes/sitemap");
+const productPageRoutes = require("./routes/productPage");
 
 const app = express();
 const corsOptions = {
@@ -50,6 +51,7 @@ app.use(photoRoomRoutes);
 app.use(printLayoutRoutes);
 app.use(adminRoutes);
 app.use(platformRoutes);
+app.use(productPageRoutes);
 app.use(sitemapRoutes);
 
 app.use(notFoundHandler);

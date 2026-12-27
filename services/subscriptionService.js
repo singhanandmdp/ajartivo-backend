@@ -82,6 +82,22 @@ async function createOrReplaceActiveSubscription(options) {
     }
 
     const supabase = getSupabaseAdminClient();
+    const paymentId = cleanText(context.paymentId);
+    if (paymentId) {
+        const { data: existingSubscription, error: lookupError } = await supabase
+            .from("user_subscriptions")
+            .select("*")
+            .eq("payment_id", paymentId)
+            .maybeSingle();
+
+        if (lookupError && !isMissingRelationError(lookupError)) {
+            throw lookupError;
+        }
+        if (existingSubscription) {
+            return normalizeSubscription(existingSubscription);
+        }
+    }
+
     await expireActiveSubscriptions(userId, context.replacedStatus || "expired");
 
     const durationDays = Number(context.durationDays || plan.duration_days || 0);
@@ -96,7 +112,7 @@ async function createOrReplaceActiveSubscription(options) {
         status: "active",
         started_at: startedAt,
         expires_at: expiresAt,
-        payment_id: cleanText(context.paymentId),
+        payment_id: paymentId,
         order_id: cleanText(context.orderId),
         granted_by: cleanText(context.grantedBy),
         metadata: context.metadata && typeof context.metadata === "object" ? context.metadata : {}
@@ -114,6 +130,20 @@ async function createOrReplaceActiveSubscription(options) {
                 id: "",
                 ...payload
             });
+        }
+
+        if (isDuplicateError(error) && payload.payment_id) {
+            const { data: existingSubscription, error: lookupError } = await supabase
+                .from("user_subscriptions")
+                .select("*")
+                .eq("payment_id", payload.payment_id)
+                .maybeSingle();
+            if (lookupError) {
+                throw lookupError;
+            }
+            if (existingSubscription) {
+                return normalizeSubscription(existingSubscription);
+            }
         }
 
         throw error;
@@ -194,6 +224,12 @@ function normalizeSubscription(record) {
         granted_by: cleanText(item.granted_by),
         metadata: item.metadata && typeof item.metadata === "object" ? item.metadata : {}
     };
+}
+
+function isDuplicateError(error) {
+    const code = cleanText(error && error.code).toUpperCase();
+    const message = cleanText(error && (error.message || error.details)).toLowerCase();
+    return code === "23505" || message.includes("duplicate");
 }
 
 function isMissingRelationError(error) {
