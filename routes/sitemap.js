@@ -15,12 +15,12 @@ const STATIC_PAGES = [
   { path: "/premium", priority: "0.6" }
 ];
 const TOOL_PAGES = [
-  "/tools/aj-pixel-enhancer",
+  "/tools/aj-pixel-enhancer/",
   "/tools/Aj%20Pixel%20Cut/website/",
   "/tools/image-resizer",
   "/tools/image-converter",
   "/tools/aj-colour-converter",
-  "/tools/aj-print-layout-pro"
+  "/tools/aj-print-layout-pro/"
 ];
 
 router.get("/sitemap.xml", async function (_req, res) {
