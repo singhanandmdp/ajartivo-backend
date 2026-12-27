@@ -118,7 +118,9 @@ function buildProductJsonLd(design, title, description, url, image) {
         "url": url,
         "priceCurrency": "INR",
         "price": price,
-        "availability": "https://schema.org/InStock"
+        "availability": design.is_free === true || price <= 0
+            ? "https://schema.org/InStock"
+            : "https://schema.org/PreOrder"
     };
     const schema = {
         "@context": "https://schema.org/",
