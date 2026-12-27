@@ -26,6 +26,11 @@ jobs:
         run: npm install sharp@^0.35.6
       - name: Apply compatible dependency security updates
         run: npm audit fix || true
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          find . -path './node_modules' -prune -o -type f -name '*.js' -print0 |
+            xargs -0 -r -n1 node --check
       - name: Commit updated dependency lockfile
         shell: bash
         run: |
@@ -38,3 +43,5 @@ jobs:
           git add package.json package-lock.json
           git commit -m "security: update vulnerable backend dependencies"
           git push origin HEAD:security/lock-public-api-and-test-payments
+      - name: Verify production dependency audit
+        run: npm audit --omit=dev --audit-level=high
