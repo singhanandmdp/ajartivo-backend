@@ -74,7 +74,8 @@ async function buildSitemapPayload() {
       description: cleanText(design && design.description),
       image_url: cleanText(design && design.image_url),
       category: cleanText(design && design.category).toUpperCase(),
-      lastmod: toIsoString(design && design.created_at)
+      // No updated_at exists in the live schema; omit lastmod rather than
+      // incorrectly treating the creation date as the page modification date.
     });
   });
 
@@ -121,7 +122,6 @@ function renderUrlSetXml(payload) {
     .concat(payload.staticPages.map(function (item) {
       return {
         path: item.path,
-        lastmod: new Date().toISOString(),
         priority: item.priority || "0.6",
         changefreq: "weekly"
       };
@@ -138,14 +138,13 @@ function renderUrlSetXml(payload) {
     .concat(payload.designEntries.map(function (design) {
       return {
         path: `/product/${encodeURIComponent(design.slug)}`,
-        lastmod: design.lastmod,
         priority: "0.9",
         changefreq: "weekly"
       };
     }));
 
   const urls = entries.map(function (item) {
-    return `  <url>\n    <loc>${escapeXml(`${BASE_URL}${item.path}`)}</loc>\n    <lastmod>${escapeXml(item.lastmod)}</lastmod>\n    <changefreq>${escapeXml(item.changefreq || "weekly")}</changefreq>\n    <priority>${escapeXml(item.priority || "0.5")}</priority>\n  </url>`;
+    return `  <url>\n    <loc>${escapeXml(`${BASE_URL}${item.path}`)}</loc>\n    <changefreq>${escapeXml(item.changefreq || "weekly")}</changefreq>\n    <priority>${escapeXml(item.priority || "0.5")}</priority>\n  </url>`;
   }).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
@@ -159,7 +158,7 @@ function renderImageUrlSetXml(payload) {
       return "";
     }
 
-    return `  <url>\n    <loc>${escapeXml(pageUrl)}</loc>\n    <lastmod>${escapeXml(design.lastmod)}</lastmod>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(design.title)}</image:title>\n      <image:caption>${escapeXml(design.description || design.title)}</image:caption>\n    </image:image>\n  </url>`;
+    return `  <url>\n    <loc>${escapeXml(pageUrl)}</loc>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(design.title)}</image:title>\n      <image:caption>${escapeXml(design.description || design.title)}</image:caption>\n    </image:image>\n  </url>`;
   }).filter(Boolean).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${imageEntries}\n</urlset>`;
