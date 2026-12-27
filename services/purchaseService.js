@@ -65,7 +65,7 @@ async function findExistingPayment(paymentId, orderId) {
 
     const { data, error } = await query;
     if (error) {
-        if (isMissingColumnError(error)) {
+        if (isMissingColumnError(error) || isMissingRelationError(error)) {
             return null;
         }
 
@@ -91,6 +91,10 @@ async function savePaymentRecord(context) {
         .single();
 
     if (error) {
+        if (isMissingRelationError(error)) {
+            return null;
+        }
+
         if (isMissingColumnError(error)) {
             const fallbackPayload = buildPaymentPayload(context, { omitLedgerFields: true });
             const fallbackResult = await supabase
@@ -100,6 +104,9 @@ async function savePaymentRecord(context) {
                 .single();
 
             if (fallbackResult.error) {
+                if (isMissingRelationError(fallbackResult.error)) {
+                    return null;
+                }
                 throw fallbackResult.error;
             }
 
@@ -167,6 +174,12 @@ function buildPaymentPayload(context, options) {
     }
 
     return record;
+}
+
+function isMissingRelationError(error) {
+    const code = cleanText(error && error.code).toUpperCase();
+    const message = cleanText(error && (error.message || error.details)).toLowerCase();
+    return code === "42P01" || (message.includes("relation") && message.includes("does not exist"));
 }
 
 function isDuplicateError(error) {
