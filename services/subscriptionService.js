@@ -132,6 +132,20 @@ async function createOrReplaceActiveSubscription(options) {
             });
         }
 
+        if (isDuplicateError(error) && payload.payment_id) {
+            const { data: existingSubscription, error: lookupError } = await supabase
+                .from("user_subscriptions")
+                .select("*")
+                .eq("payment_id", payload.payment_id)
+                .maybeSingle();
+            if (lookupError) {
+                throw lookupError;
+            }
+            if (existingSubscription) {
+                return normalizeSubscription(existingSubscription);
+            }
+        }
+
         throw error;
     }
 
@@ -210,6 +224,12 @@ function normalizeSubscription(record) {
         granted_by: cleanText(item.granted_by),
         metadata: item.metadata && typeof item.metadata === "object" ? item.metadata : {}
     };
+}
+
+function isDuplicateError(error) {
+    const code = cleanText(error && error.code).toUpperCase();
+    const message = cleanText(error && (error.message || error.details)).toLowerCase();
+    return code === "23505" || message.includes("duplicate");
 }
 
 function isMissingRelationError(error) {
