@@ -82,6 +82,22 @@ async function createOrReplaceActiveSubscription(options) {
     }
 
     const supabase = getSupabaseAdminClient();
+    const paymentId = cleanText(context.paymentId);
+    if (paymentId) {
+        const { data: existingSubscription, error: lookupError } = await supabase
+            .from("user_subscriptions")
+            .select("*")
+            .eq("payment_id", paymentId)
+            .maybeSingle();
+
+        if (lookupError && !isMissingRelationError(lookupError)) {
+            throw lookupError;
+        }
+        if (existingSubscription) {
+            return normalizeSubscription(existingSubscription);
+        }
+    }
+
     await expireActiveSubscriptions(userId, context.replacedStatus || "expired");
 
     const durationDays = Number(context.durationDays || plan.duration_days || 0);
@@ -96,7 +112,7 @@ async function createOrReplaceActiveSubscription(options) {
         status: "active",
         started_at: startedAt,
         expires_at: expiresAt,
-        payment_id: cleanText(context.paymentId),
+        payment_id: paymentId,
         order_id: cleanText(context.orderId),
         granted_by: cleanText(context.grantedBy),
         metadata: context.metadata && typeof context.metadata === "object" ? context.metadata : {}
