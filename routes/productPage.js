@@ -194,7 +194,11 @@ function replaceImage(html, id, src, alt) {
     const pattern = new RegExp('<img\\b(?=[^>]*\\bid=["\\x27]' + id + '["\\x27])[^>]*>', "i");
     if (!pattern.test(html)) return html;
     return html.replace(pattern, function (tag) {
-        return setAttribute(setAttribute(tag, "src", src), "alt", alt);
+        let next = setAttribute(setAttribute(tag, "src", src), "alt", alt);
+        if (id === "mainImage") {
+            next = setAttribute(setAttribute(next, "loading", "eager"), "fetchpriority", "high");
+        }
+        return next;
     });
 }
 
