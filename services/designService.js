@@ -183,6 +183,7 @@ async function sendProtectedFile(res, design) {
     res.setHeader("Content-Disposition", `attachment; filename="${downloadName}"`);
 
     if (isHttpUrl(downloadLink)) {
+        validateRemoteDownloadUrl(downloadLink);
         const remoteFile = await fetchRemoteDownloadFile(downloadLink);
         const contentType = cleanText(remoteFile.response.headers.get("content-type")) || "application/octet-stream";
         const arrayBuffer = await remoteFile.response.arrayBuffer();
@@ -256,13 +257,35 @@ function slugify(value) {
         .replace(/^-+|-+$/g, "");
 }
 
+function validateRemoteDownloadUrl(downloadLink) {
+    let target;
+    let configuredStorage;
+    try {
+        target = new URL(cleanText(downloadLink));
+        configuredStorage = new URL(cleanText(config.r2.publicUrl));
+    } catch (_error) {
+        throw createHttpError(400, "Download URL is not a valid configured storage URL.");
+    }
+
+    if (
+        target.protocol !== "https:" ||
+        target.username ||
+        target.password ||
+        (target.port && target.port !== "443") ||
+        !configuredStorage.hostname ||
+        target.hostname.toLowerCase() !== configuredStorage.hostname.toLowerCase()
+    ) {
+        throw createHttpError(400, "Downloads must use the configured AJartivo storage host.");
+    }
+}
+
 async function fetchRemoteDownloadFile(downloadLink) {
     const candidates = buildRemoteDownloadCandidates(downloadLink);
     let lastResponse = null;
 
     for (const candidate of candidates) {
         const response = await fetch(candidate.url, {
-            redirect: "follow",
+            redirect: "error",
             headers: {
                 "Accept": "*/*",
                 "User-Agent": "AJartivo-Download-Proxy/1.0"
