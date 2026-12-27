@@ -50,7 +50,7 @@ async function buildSitemapPayload() {
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase
     .from("designs")
-    .select("id, slug, title, description, image_url, category, updated_at, created_at")
+    .select("id, slug, title, description, image_url, category, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -74,7 +74,7 @@ async function buildSitemapPayload() {
       description: cleanText(design && design.description),
       image_url: cleanText(design && design.image_url),
       category: cleanText(design && design.category).toUpperCase(),
-      lastmod: toIsoString(design && (design.updated_at || design.created_at))
+      lastmod: toIsoString(design && design.created_at)
     });
   });
 
