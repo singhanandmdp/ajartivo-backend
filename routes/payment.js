@@ -4,7 +4,7 @@ const express = require("express");
 const Razorpay = require("razorpay");
 
 const { cleanText, config } = require("../config");
-const { requireAuthenticatedUser } = require("../middleware/requireAuth");
+const { requireAdminUser, requireAuthenticatedUser } = require("../middleware/requireAuth");
 const {
     requirePaymentConfigured,
     requireRazorpayConfigured
@@ -33,7 +33,7 @@ router.get("/plans", asyncHandler(async function (_req, res) {
     });
 }));
 
-router.post("/test/create-order", requireRazorpayConfigured, asyncHandler(async function (req, res) {
+router.post("/test/create-order", requireRazorpayConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const description = cleanText(req.body && req.body.description) || "AJartivo Razorpay Test Payment";
     const customerName = cleanText(req.body && req.body.customer_name);
     const customerEmail = cleanText(req.body && req.body.customer_email).toLowerCase();
@@ -73,7 +73,7 @@ router.post("/test/create-order", requireRazorpayConfigured, asyncHandler(async 
     });
 }));
 
-router.post("/test/verify-payment", requireRazorpayConfigured, asyncHandler(async function (req, res) {
+router.post("/test/verify-payment", requireRazorpayConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const orderId = cleanText(req.body && req.body.razorpay_order_id);
     const paymentId = cleanText(req.body && req.body.razorpay_payment_id);
     const signature = cleanText(req.body && req.body.razorpay_signature);
