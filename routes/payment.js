@@ -98,6 +98,12 @@ router.post("/test/verify-payment", requireRazorpayConfigured, requireAuthentica
         throw createHttpError(400, "Payment order mismatch.");
     }
 
+    if (Number(razorpayPayment.amount || 0) !== Number(razorpayOrder.amount || 0) ||
+        cleanText(razorpayPayment.currency).toUpperCase() !== "INR" ||
+        cleanText(razorpayOrder.currency).toUpperCase() !== "INR") {
+        throw createHttpError(400, "Test payment amount or currency mismatch.");
+    }
+
     const finalizedPayment = await capturePaymentIfNeeded(razorpay, razorpayPayment, Number(razorpayOrder.amount || 0));
     if (!isSuccessfulPayment(finalizedPayment)) {
         throw createHttpError(400, "Payment is not successful.");
