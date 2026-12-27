@@ -27,7 +27,7 @@ const rawUploadParser = express.raw({
     limit: config.uploads.maxFileSizeBytes
 });
 
-router.get("/designs", requireSupabaseConfigured, asyncHandler(async function (req, res) {
+router.get("/designs", requireSupabaseConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const items = await listLatestDesigns(req.query && req.query.limit);
 
     res.json({
@@ -63,7 +63,7 @@ router.get("/admin/overview", requireSupabaseConfigured, requireAuthenticatedUse
     });
 }));
 
-router.get("/admin/users", requireSupabaseConfigured, asyncHandler(async function (req, res) {
+router.get("/admin/users", requireSupabaseConfigured, requireAuthenticatedUser, requireAdminUser, asyncHandler(async function (req, res) {
     const users = await listUsersForAdmin(req.query && req.query.limit);
 
     res.json({
